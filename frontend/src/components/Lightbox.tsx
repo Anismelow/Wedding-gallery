@@ -23,25 +23,54 @@ function canShareFiles(): boolean {
   return navigator.canShare({ files: [probe] });
 }
 
-function ShareButton({ photo }: { photo: Photo }) {
-  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+/** iPhone o iPad. El iPad se presenta como un Mac, pero con pantalla táctil. */
+function isAppleMobile(): boolean {
+  return (
+    /iPhone|iPad/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+  );
+}
+
+type ShareState = "idle" | "busy" | "again" | "failed";
+
+/** Abre el menú nativo del móvil con la foto original dentro. */
+function useSharePhoto(photo: Photo) {
+  const [state, setState] = useState<ShareState>("idle");
+  const file = useRef<File | null>(null);
 
   async function share() {
+    const secondTry = state === "again";
     setState("busy");
     try {
-      const response = await fetch(imageUrl(photo.id));
-      if (!response.ok) throw new Error("download failed");
-      const file = new File([await response.blob()], photo.originalFilename, {
-        type: photo.contentType,
-      });
-      await navigator.share({ files: [file] });
+      if (!file.current) {
+        const response = await fetch(imageUrl(photo.id));
+        if (!response.ok) throw new Error("download failed");
+        file.current = new File([await response.blob()], photo.originalFilename, {
+          type: photo.contentType,
+        });
+      }
+      await navigator.share({ files: [file.current] });
       setState("idle");
     } catch (error) {
-      // AbortError = el invitado cerró el menú de compartir: no es un fallo.
-      const cancelled = error instanceof DOMException && error.name === "AbortError";
-      setState(cancelled ? "idle" : "failed");
+      const reason = error instanceof DOMException ? error.name : "";
+      if (reason === "AbortError") {
+        // El invitado cerró el menú: no es un fallo.
+        setState("idle");
+      } else if (reason === "NotAllowedError" && !secondTry) {
+        // La foto tardó tanto en llegar que el navegador ya no relaciona el
+        // menú con el toque. Ahora ya está cargada: basta con tocar otra vez.
+        setState("again");
+      } else {
+        setState("failed");
+      }
     }
   }
+
+  return { state, share };
+}
+
+function ShareButton({ photo }: { photo: Photo }) {
+  const { state, share } = useSharePhoto(photo);
 
   return (
     <button
@@ -50,12 +79,57 @@ function ShareButton({ photo }: { photo: Photo }) {
       disabled={state === "busy"}
       className="h-14 flex-1 rounded-full border border-paper text-lg disabled:opacity-60"
     >
-      {state === "busy"
-        ? "Preparando…"
-        : state === "failed"
-          ? "No se pudo. Descárgala"
-          : "Compartir"}
+      {
+        {
+          idle: "Compartir",
+          busy: "Preparando…",
+          again: "Toca otra vez",
+          failed: "No se pudo. Descárgala",
+        }[state]
+      }
     </button>
+  );
+}
+
+const primaryAction =
+  "flex h-14 flex-[2] items-center justify-center rounded-full bg-paper text-lg font-medium text-ink disabled:opacity-60";
+
+function DownloadLink({ photo }: { photo: Photo }) {
+  return (
+    <a href={downloadUrl(photo.id)} className={primaryAction}>
+      Descargar original
+    </a>
+  );
+}
+
+/**
+ * En iPhone una descarga acaba en la app Archivos, no en Fotos. El menú de
+ * compartir sí tiene "Guardar imagen", que la lleva a Fotos sin más pasos.
+ */
+function SaveToPhotos({ photo }: { photo: Photo }) {
+  const { state, share } = useSharePhoto(photo);
+
+  if (state === "failed") return <DownloadLink photo={photo} />;
+  return (
+    <div className="flex-1 text-center">
+      <button
+        type="button"
+        onClick={() => void share()}
+        disabled={state === "busy"}
+        className={`${primaryAction} w-full`}
+      >
+        {
+          {
+            idle: "Guardar en Fotos",
+            busy: "Preparando…",
+            again: "Lista. Toca otra vez",
+          }[state]
+        }
+      </button>
+      <p className="mt-2 text-line">
+        En el menú que se abre, toca «Guardar imagen».
+      </p>
+    </div>
   );
 }
 
@@ -250,13 +324,14 @@ export function Lightbox({
           </div>
         ) : (
           <div className="mx-auto flex w-full max-w-md gap-2 px-4 pb-6 pt-3">
-            {canShareFiles() && <ShareButton key={photo.id} photo={photo} />}
-            <a
-              href={downloadUrl(photo.id)}
-              className="flex h-14 flex-[2] items-center justify-center rounded-full bg-paper text-lg font-medium text-ink"
-            >
-              Descargar original
-            </a>
+            {canShareFiles() && isAppleMobile() ? (
+              <SaveToPhotos key={photo.id} photo={photo} />
+            ) : (
+              <>
+                {canShareFiles() && <ShareButton key={photo.id} photo={photo} />}
+                <DownloadLink photo={photo} />
+              </>
+            )}
           </div>
         )}
       </div>
