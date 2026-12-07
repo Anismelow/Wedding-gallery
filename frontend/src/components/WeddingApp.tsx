@@ -34,17 +34,16 @@ type Opening =
 // 2. Pedir la primera página. Un 401 significa "no has escaneado el QR".
 async function openAlbum(): Promise<Opening> {
   try {
-    const url = new URL(window.location.href);
-    const code = url.searchParams.get("code");
+    const code = new URLSearchParams(window.location.search).get("code");
     if (code) {
       await enter(code).catch((error: unknown) => {
         // Código incorrecto: seguimos, y el 401 de abajo decide.
         if (!(error instanceof ApiError) || error.status !== 401) throw error;
       });
-      // Se quita el código de la barra de direcciones para que no se
-      // quede en el historial ni viaje en una captura de pantalla.
-      url.searchParams.delete("code");
-      window.history.replaceState(null, "", url);
+      // El código se queda en la dirección a propósito. El lector de QR del
+      // iPhone abre su propia ventana, que no comparte cookies con Safari: si
+      // lo quitáramos, al pasar a Safari o compartir el enlace se perdería el
+      // acceso. No es un secreto mayor que el QR, que está en las mesas.
     }
 
     const first = await fetchPhotos(0);

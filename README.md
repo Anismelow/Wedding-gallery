@@ -6,7 +6,7 @@ Lo construí para la boda de mi madre (12 de diciembre de 2026) y como proyecto 
 
 ## Qué hace
 
-- **Entrada con QR.** El QR lleva un código de acceso; la web lo cambia por una cookie segura y lo borra de la barra de direcciones.
+- **Entrada con QR.** El QR lleva un código de acceso; la web lo cambia por una cookie segura. El código se mantiene en la dirección para que el álbum se pueda pasar del lector de QR a Safari, guardar o compartir sin perder el acceso.
 - **Subida en calidad original**, varias fotos a la vez, con confirmación previa, barra de progreso y reintentos si se corta la conexión. También se puede hacer la foto directamente con la cámara.
 - **Galería** con miniaturas generadas en el servidor y scroll infinito.
 - **Vista ampliada** con gesto de deslizar, botón de compartir (en los móviles que lo admiten) y descarga del archivo original con su nombre.

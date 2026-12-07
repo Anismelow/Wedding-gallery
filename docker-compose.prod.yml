@@ -38,7 +38,7 @@ services:
           - backend.railway.internal
 
   frontend:
-    image: ${DOCKER_USER:?Falta DOCKER_USER en el .env}/wedding-gallery-frontend:1.0.0
+    image: ${DOCKER_USER:?Falta DOCKER_USER en el .env}/wedding-gallery-frontend:1.0.1
     build: ./frontend
     ports:
       - "3000:3000"
