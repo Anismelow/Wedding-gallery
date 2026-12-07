@@ -5,6 +5,9 @@ import type { NextConfig } from "next";
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8080";
 
 const nextConfig: NextConfig = {
+  // Deja en .next/standalone solo lo necesario para ejecutar la web: la imagen
+  // de Docker no tiene que llevar todo node_modules.
+  output: "standalone",
   experimental: {
     // Next corta en 10 MB lo que reenvía al backend, y hay fotos de móvil que
     // pesan más. El límite real (50 MB) lo pone Spring; aquí dejamos margen.

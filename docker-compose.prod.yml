@@ -1,0 +1,50 @@
+# Construye las dos imágenes y las prueba juntas antes de subirlas.
+# Para desarrollar se sigue usando docker-compose.yml.
+name: wedding-gallery-prod
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    image: ${DOCKER_USER:?Falta DOCKER_USER en el .env}/wedding-gallery-backend:1.0.0
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ACCESS_CODE: ${ACCESS_CODE}
+    volumes:
+      - photos:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      default:
+        # El mismo nombre que en Railway: así se prueba la imagen exacta que
+        # se va a desplegar.
+        aliases:
+          - backend.railway.internal
+
+  frontend:
+    image: ${DOCKER_USER:?Falta DOCKER_USER en el .env}/wedding-gallery-frontend:1.0.0
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  db-data:
+  photos:
