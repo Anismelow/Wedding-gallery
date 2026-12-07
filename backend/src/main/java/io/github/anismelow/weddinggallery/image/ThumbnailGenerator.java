@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Optional;
+import java.util.concurrent.Semaphore;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +19,12 @@ public class ThumbnailGenerator {
     private static final Logger log = LoggerFactory.getLogger(ThumbnailGenerator.class);
     private static final int MAX_SIZE = 400;
 
+    // Para reducir una foto hay que abrirla entera en memoria: una de 48 MP
+    // ocupa unos 150 MB. Con muchos invitados subiendo a la vez se agotaría,
+    // así que solo se procesan dos y las demás esperan su turno.
+    private static final int MAX_CONCURRENT = 2;
+    private final Semaphore permits = new Semaphore(MAX_CONCURRENT);
+
     /**
      * Genera una miniatura JPEG de como máximo 400x400 px, manteniendo la proporción.
      *
@@ -25,6 +32,7 @@ public class ThumbnailGenerator {
      * @return la miniatura, o vacío si el formato no se puede leer (por ejemplo, HEIC)
      */
     public Optional<byte[]> generate(InputStream original) {
+        permits.acquireUninterruptibly();
         try {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             Thumbnails.of(original)
@@ -37,6 +45,8 @@ public class ThumbnailGenerator {
         } catch (IOException e) {
             log.warn("No se pudo generar la miniatura: {}", e.getMessage());
             return Optional.empty();
+        } finally {
+            permits.release();
         }
     }
 
