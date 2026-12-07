@@ -5,6 +5,14 @@ import type { NextConfig } from "next";
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8080";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Next corta en 10 MB lo que reenvía al backend, y hay fotos de móvil que
+    // pesan más. El límite real (50 MB) lo pone Spring; aquí dejamos margen.
+    proxyClientMaxBodySize: "60mb",
+    // Por defecto se rinde si pasan 30 s sin datos. Con mala cobertura eso es
+    // normal: esperamos hasta 5 minutos.
+    proxyTimeout: 300_000,
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

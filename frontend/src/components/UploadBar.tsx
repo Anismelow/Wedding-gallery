@@ -78,6 +78,19 @@ function summary(items: UploadItem[]): string {
 
 let pickCounter = 0;
 
+const ACCEPT_WEB = "image/jpeg,image/png,image/webp";
+const ACCEPT_HEIC = ",image/heic,image/heif,.heic,.heif";
+
+/**
+ * En los dispositivos Apple no ofrecemos HEIC: así el propio iPhone convierte
+ * la foto a JPEG y la ven todos. En el resto sí se acepta, porque no convierten
+ * nada y, si no, esas fotos no se podrían ni elegir.
+ */
+function acceptedTypes(): string {
+  const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+  return apple ? ACCEPT_WEB : ACCEPT_WEB + ACCEPT_HEIC;
+}
+
 const fileInput = "sr-only";
 const buttonBase =
   "flex h-14 cursor-pointer items-center justify-center rounded-full text-lg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-ink";
@@ -186,7 +199,7 @@ export function UploadBar() {
             Hacer foto
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg"
               capture="environment"
               className={fileInput}
               onChange={onPick}
@@ -199,7 +212,7 @@ export function UploadBar() {
             <input
               type="file"
               multiple
-              accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+              accept={acceptedTypes()}
               className={fileInput}
               onChange={onPick}
             />
