@@ -1,0 +1,6 @@
+# Lo que nunca debe entrar en la imagen: será pública en Docker Hub
+.env*
+
+# Se genera dentro de la imagen (lo de Windows no vale en Linux)
+node_modules/
+.next/
